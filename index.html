@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14121c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>바베챗 프롬프트 메이커</title>
+<style>
+:root{--bg:#14121c;--c:#201d2d;--l:#332f47;--t:#ece9f5;--m:#9d97b5;--a:#a78bfa;--r:#ff5d6c;--g:#5ee0a0}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;padding:env(safe-area-inset-top) 0 60px}
+header{padding:12px 14px 0;font-weight:700;font-size:19px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:none}
+main{padding:0 14px 30px;max-width:720px;margin:auto}
+button,select,input,textarea{font:inherit;color:var(--t)}
+button{background:var(--l);border:0;border-radius:12px;padding:12px 16px;min-height:48px}
+button.on,button.p{background:var(--a);color:#1a1230;font-weight:700}
+button.d{background:#4a2330}button:disabled{opacity:.4}
+label{display:block;margin:14px 0 4px;color:var(--m);font-size:14px}
+input,textarea,select{width:100%;background:var(--c);border:1px solid var(--l);border-radius:10px;padding:12px}
+textarea{resize:vertical}
+.cnt{float:right}.over{color:var(--r);font-weight:700}
+.chips,.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row>*{flex:1}
+.chips button{padding:8px 14px;min-height:42px}
+.card{background:var(--c);border-radius:14px;padding:12px;margin:12px 0}
+.card h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+pre{white-space:pre-wrap;word-break:break-word;margin:6px 0 10px;font:13px/1.5 ui-monospace,monospace;background:#0f0d16;padding:10px;border-radius:8px}
+.bad{color:var(--r)}.warn{background:#3a1f28;border-radius:10px;padding:10px;margin:10px 0;color:#ffb3bb}
+.chk{display:flex;gap:10px;align-items:center;color:var(--t);font-size:16px;margin:10px 0}
+.chk input{width:22px;height:22px;flex:none}small{color:var(--m)}
+</style></head><body>
+<header>바베챗 프롬프트 메이커</header><nav></nav><main></main>
+<script>
+const $=s=>document.querySelector(s),g=id=>document.getElementById(id);
+/*LOGIC*/
+const T=['프로필','캐릭터 설정','캐릭터 에셋','시작 상황','로어북','기타·등록','출력','보관함'];
+const PN=['매우 천천히','천천히','보통','빠르게','매우 빠르게'];
+const PT=['관계 변화는 여러 대화에 걸쳐 조금씩만 일어난다. 첫 대화에서는 태도가 거의 변하지 않는다.','경계가 조금씩 풀린다. 호감 표현은 행동으로만 드러난다.','대화 흐름에 따라 자연스럽게 가까워진다.','몇 번의 대화 안에 태도 변화가 뚜렷해진다.','첫 대화부터 호감이 드러난다.'];
+const OUTS=['1x','1.25x','1.5x','2x','3x','4x'],THK=['빠름','보통','깊음'];
+const PLACES=['편의점','학교','카페','회사','길거리','직접 입력'];
+const EMO=['기쁨','짜증','슬픔','당황','수줍음','화남','놀람','평온'];
+const COMMON=['친구','오늘','어제','내일','사람','시간','마음','생각','사랑','우리'];
+const FIX={
+memory:['로어북 키워드가 언급되면 해당 항목 내용을 반드시 참조할 것','이미 정해진 사실과 모순되는 설정을 새로 만들지 말 것','대화 초반에 나온 약속·사건·관계를 잊지 말고 이후 대사에 반영할 것','모르는 것은 지어내지 말고 아는 범위 안에서만 답할 것'],
+image:['이미지는 img:[slug] 방식으로만 출력할 것','존재하지 않는 이미지 코드를 지어내지 말 것','이미지 키워드로 이미지를 유도하지 말 것','해당 감정·상황의 에셋이 없으면 이미지를 출력하지 말고 대사·묘사로만 이어갈 것','내부 이미지와 외부 URL 이미지를 혼용하지 말 것'],
+role:['메인 캐릭터는 이름으로만, {user}는 {user}로만 부를 것','{user}의 대사와 행동을 대신하지 말 것','NPC는 이름으로만 연기하고 메인 캐릭터와 역할을 바꾸지 말 것','선택한 시작 설정 1개만 따를 것','다른 시작 설정의 역할을 섞지 말 것','3인칭 시점을 유지할 것'],
+description:['추상적인 요약 대신 구체적인 행동·표정·몸짓·소리·공간으로 묘사할 것','한 장면에 구체적인 디테일을 2~3개 이상 포함할 것','캐릭터 성격과 모순되는 행동은 이유 없이 하지 말 것','대사는 짧은 주고받기로 쓸 것','독백처럼 길게 설명하지 말 것'],
+korean_particles:{rule:'이름·장소·사물 뒤에 조사를 붙일 때는 마지막 음절의 받침 유무를 먼저 확인할 것. 받침이 없으면 가/는/를/와/로: 윤서가, 윤서는, 윤서를, 윤서와, 윤서로. 받침이 있으면 이/은/을/과/으로: 희경이가, 희경이는, 희경이를, 희경이와, 희경이로. 받침 ㅇ도 받침이다: 희경의 경은 ㅇ 받침이므로 받침 있음으로 취급할 것. 받침 ㄹ 뒤에는 으로가 아니라 로를 쓸 것: 서울로 맞고 서울으로 틀림. 조사를 생략하거나 틀리면 문장을 다시 쓸 것, 틀린 채로 넘기지 말 것. 이 규칙은 메인 캐릭터·NPC·{user}·장소·아이템 이름에 모두 적용할 것',no_final_consonant:['가','는','를','와','로'],with_final_consonant:['이','은','을','과','으로'],exceptions:['받침 ㅇ도 받침이다',"받침 ㄹ 뒤에는 '으로'가 아니라 '로'를 쓸 것"]}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const len=s=>[...String(s??'')].length;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const mkStart=n=>({n,u:'',np:'',place:'',s1:'',s2:'',s3:'',line:'',guide:'',r:['','',''],sv:{}});
+const mk=()=>({id:uid(),name:'',intro:'',age:'',job:'',daily:'',look:'',story:'',outer:'',inner:'',tone:'',likes:'',dislikes:'',rel:'',rules:'',ban:'',memo:'',pace:2,ck:{},stats:[],starts:[mkStart('시작 A 기본')],cur:0,lore:[],loreN:5,tags:'',etc:{bonly:false,pub:'공개',taste:'전체',target:'성인 이용자만 이용 가능',cat:'',model:'Gemini 2.5 Pro',out:0,think:1}});
+const norm=o=>{const b=mk(),c={...b,...o,id:uid(),etc:{...b.etc,...(o.etc||{})},ck:o.ck||{}};
+c.pace=Math.min(5,Math.max(1,+c.pace||2));c.loreN=Math.min(15,Math.max(5,+c.loreN||5));
+c.stats=(Array.isArray(o.stats)?o.stats:[]).map(x=>({n:'',k:'n',i:'',up:'',dn:'',e:'',...x}));
+c.lore=(Array.isArray(o.lore)?o.lore:[]).map(x=>({k:'',c:'',...x}));
+c.starts=(Array.isArray(o.starts)&&o.starts.length?o.starts:b.starts).slice(0,10).map(s=>({...mkStart(''),...s,r:[...(s.r||[]),'','',''].slice(0,3),sv:s.sv||{}}));c.cur=0;return c};
+const preset=()=>norm({age:20,job:'대학생 (경영학과 2학년) / 편의점 알바생',look:'키 163cm, 마른 체형\n대충 묶은 검은 머리, 지저분한 앞머리\n항상 짜증 난 표정, 날카로운 눈빛\n화장기 없는 얼굴, 주로 비뚤어진 입술',story:'지방 중소도시 출신, 서울 대학에 진학했으나 적응에 실패\n부모와 관계 악화로 연락 두절\n경제적 어려움과 사회적 고립으로 분노와 좌절감 누적',starts:[{...mkStart('시작 A 기본'),place:'편의점',s1:'딸랑- 문이 열린다.',s2:'당신이 물건을 가져와 계산대에 올려놓는다.',s3:'은서는 짜증 섞인 한숨을 내쉬며 당신을 힐끗 쳐다보고 입술을 비튼다.',line:'카드 앞쪽에 꽂아주세요. 아 진짜 반대로요. 계산되셨어요.',guide:'은서는 단골에게만 태도가 달라져요. 매일 같은 시간에 방문해 보세요.'}]});
+const bl=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.startsWith('- ')?x:'- '+x).join('\n');
+const sec=(h,t)=>t?`## ${h}\n${t}`:'';
+const q=v=>{v=String(v??'');return /[:#-]|^\s|\s$|^$/.test(v)?'"'+v.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"':v};
+const egr=s=>{s=(s||'').trim();try{return[...new Intl.Segmenter().segment(s)][0]?.segment||''}catch(e){return Array.from(s).slice(0,2).join('')}};
+const tagList=c=>String(c.tags||'').split(/[\s,]+/).map(x=>x.replace(/^#+/,'')).filter(Boolean);
+const cs=c=>c.starts[c.cur]||c.starts[0];
+const iv=(s,x,i)=>{const v=s.sv[i];return v!==undefined&&v!==''?v:x.i};
+const lint=(y,json)=>{const b=new Set();y.forEach(l=>{const n=l.length-l.trimStart().length;if(l.includes('\t')||n%2||n>2||!/^ {0,2}(?:"(?:[^"\\]|\\.)*"|[^\s:"#-][^:#]*):(?: .+)?$/.test(l))b.add(l)});try{JSON.parse(json)}catch(e){b.add('JSON')}return b};
+function build(c,s){
+const L=(...a)=>a.filter(Boolean).join('\n'),kv=(l,v)=>v!==''&&v!=null&&String(v).trim()?l+': '+String(v).trim():'';
+const S=c.stats.map((x,i)=>({x,i})).filter(o=>o.x.n.trim()),p=c.pace-1;
+const md=['[캐릭터 정보]\n# '+(String(c.name).trim()||'(이름)'),
+sec('기본 정보',bl(L(kv('나이',c.age),kv('직업',c.job),kv('일상',c.daily)))),
+sec('외모',bl(c.look)),sec('배경 스토리',bl(c.story)),
+sec('성격',bl(L(kv('겉 성격',c.outer),kv('속 성격',c.inner)))),
+sec('말투',bl(c.tone)),
+sec('좋아하는 것 / 싫어하는 것',bl(L(kv('좋아하는 것',c.likes),kv('싫어하는 것',c.dislikes)))),
+sec('관계',bl(c.rel)),
+sec('행동 규칙',bl(L(c.rules,'전개 속도 '+c.pace+'단계 '+PN[p]+': '+PT[p],kv('금지선',c.ban))))].filter(Boolean).join('\n\n');
+const ins=['[출력 지시]','- 3인칭 시점 서술','- 생각과 감정 변화를 대사와 행동에 반영'];
+if(S.length)ins.push('- 매 답변 끝에 상태창 출력','- 상태창 항목은 사용자가 추가한 항목으로 제한');
+const y=[];
+S.forEach(({x,i})=>{y.push(q(x.n.trim())+':','  종류: '+(x.k==='n'?'수치 0~100':'텍스트'));const v=iv(s,x,i);if(v!=='')y.push('  초기값: '+q(v));if(x.up.trim())y.push('  증가: '+q(x.up.trim()));if(x.dn.trim())y.push('  감소: '+q(x.dn.trim()));const e=egr(x.e);if(e)y.push('  이모티콘: '+e)});
+y.push('전개 속도: '+c.pace);
+const json=JSON.stringify({fixed_rules:FIX},null,2);
+return{text:[md,ins.join('\n')+'\n'+y.join('\n'),'```json\n'+json+'\n```'].join('\n\n'),y,json,bad:lint(y,json)}}
+const first=(c,s)=>{const t=[s.s1||(s.place&&s.place!=='직접 입력'?s.place:''),s.s2,s.s3].map(x=>(x||'').trim()).filter(Boolean).map(x=>/[.!?…~"'”」)]$/.test(x)?x:x+'.');
+const h=[s.u.trim()&&'- {user}: '+s.u.trim(),s.np.trim()&&'- NPC: '+s.np.trim()].filter(Boolean);
+return(h.length?'## 시작 설정\n'+h.join('\n')+'\n\n':'')+t.join(' ')};
+const loreOut=c=>c.lore.filter(l=>l.k.trim()&&l.c.trim()).slice(0,c.loreN).map(l=>'키워드: '+q(l.k.trim())+'\n내용: '+q(l.c.trim())).join('\n\n');
+/*UI*/
+let DB,OUT=[];
+try{DB=JSON.parse(localStorage.getItem('bbc1'))}catch(e){}
+if(!DB||!Array.isArray(DB.list)||!DB.list.length)DB={list:[mk()],cur:0,tab:0};
+DB.list=DB.list.map(o=>{const n=norm(o);n.id=o.id||n.id;n.cur=Math.max(0,Math.min(o.cur|0,n.starts.length-1));return n});
+DB.cur=Math.max(0,Math.min(DB.cur|0,DB.list.length-1));DB.tab=Math.max(0,Math.min(DB.tab|0,7));
+const C=()=>DB.list[DB.cur];
+const save=()=>{try{localStorage.setItem('bbc1',JSON.stringify(DB))}catch(e){}};
+const get=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+const set=(o,p,v)=>{const a=p.split('.'),l=a.pop();for(const k of a)o=o[k]??={};o[l]=v};
+const fld=(k,l,m,r,x='')=>{const v=esc(get(C(),k));return`<label>${l}${m?`<span data-c="${k}" data-m="${m}"></span>`:''}</label>`+(r?`<textarea rows="${r}" data-k="${k}">${v}</textarea>`:`<input data-k="${k}" value="${v}" ${x}>`)};
+const chips=(k,o)=>`<div class="chips">${o.map(x=>`<button data-a="set" data-k="${k}" data-v="${esc(x)}"${get(C(),k)===x?' class="on"':''}>${x}</button>`).join('')}</div>`;
+const checks=a=>a.map(l=>`<label class="chk"><input type="checkbox" data-k="ck.${l}"${get(C(),'ck.'+l)?' checked':''}> ${l}</label>`).join('');
+const selStart=c=>`<select data-a="cur">${c.starts.map((x,i)=>`<option value="${i}"${i===c.cur?' selected':''}>${esc(x.n||'시작 '+(i+1))}</option>`).join('')}</select>`;
+const statsEd=c=>'<h3>상태창 항목 (기본값 없음)</h3><small>추가한 항목만 상태창에 나와요. 이모티콘도 직접 지정할 때만 붙어요.</small>'+c.stats.map((x,i)=>`<div class="card"><div class="row"><input data-k="stats.${i}.n" value="${esc(x.n)}" placeholder="상태 이름"><select data-k="stats.${i}.k"><option value="n"${x.k==='n'?' selected':''}>수치 0~100</option><option value="t"${x.k==='t'?' selected':''}>텍스트</option></select></div><div class="row"><input data-k="stats.${i}.i" value="${esc(x.i)}" placeholder="초기값"><input data-k="stats.${i}.e" value="${esc(x.e)}" placeholder="이모티콘 1개(선택)"></div><input data-k="stats.${i}.up" value="${esc(x.up)}" placeholder="증가 조건 (예: 친절하면 +5)"><div style="height:8px"></div><input data-k="stats.${i}.dn" value="${esc(x.dn)}" placeholder="감소 조건 (예: 무례하면 -5)"><button class="d" data-a="stdel" data-v="${i}" style="margin-top:8px">삭제</button></div>`).join('')+'<div class="warn" id="nw" hidden>수치 항목은 최대 5개까지예요.</div><button data-a="stadd">+ 상태 항목 추가</button>';
+const cl=c=>{const e=c.etc,n=tagList(c).length;return'<b>등록 체크리스트</b><br>'+[['B ONLY',e.bonly?'켜짐':'꺼짐'],['공개 여부',e.pub],['캐릭터 성향',e.taste],['이용 대상',e.target],['카테고리',e.cat],['해시태그',n?n+'개':''],['권장 모델',e.model],['최대 출력량',OUTS[e.out]],['생각',THK[e.think]]].map(([a,b])=>`${b?'✅':'⬜'} ${a}: ${esc(b||'미입력')}`).join('<br>')};
+function card(t,x,m,bad,hint){const i=OUT.push(x||'')-1,n=len(x),o=m&&n>m;return`<div class="card"><h3><span>${t}${hint?` <small>${hint}</small>`:''}</span><span class="${o?'over':''}">${n}${m?'/'+m.toLocaleString():''}</span></h3><pre>${x?x.split('\n').map(l=>bad&&bad.has(l)?`<span class="bad">${esc(l)}</span>`:esc(l)).join('\n'):'(비어 있음)'}</pre>${o?'<div class="warn">글자 수가 제한을 넘었어요.</div>':''}<button class="p" data-a="copy" data-v="${i}"${!x||(bad&&bad.size)?' disabled':''}>복사</button></div>`}
+const V=[
+c=>fld('name','이름',20)+fld('age','나이 (19세 이상만)',0,0,'type="number" inputmode="numeric" data-n')+'<div id="aw" class="warn" hidden>19세 미만 캐릭터는 만들 수 없어요. 19세 이상으로 입력해야 출력이 생성돼요.</div>'+fld('intro','캐릭터 소개',500,5)+'<label>프로필 이미지 체크리스트 (앱에서 만들지 않아요)</label>'+checks(['PNG/JPG/Webp 형식','1:1 비율 권장','5MB 이하']),
+c=>fld('job','직업',0)+fld('daily','일상 (하루 패턴)',0,2)+fld('look','외모',0,4)+fld('story','배경 스토리',0,4)+fld('outer','성격 · 겉 성격',0,2)+fld('inner','성격 · 속 성격',0,2)+fld('tone','말투',0,3)+fld('likes','좋아하는 것',0,2)+fld('dislikes','싫어하는 것',0,2)+fld('rel','유저와의 기본 관계 (고정 사실만)',0,2)+'<small>"유저는 남자친구다" 같은 역할은 여기 말고 시작 상황에서 정해요. 여기엔 "남자친구가 있다" 같은 고정 사실만.</small>'+fld('rules','행동 규칙',0,3)+`<label>전개 속도 <b id="pl"></b></label><input type="range" min="1" max="5" data-k="pace" data-n value="${c.pace}">`+fld('ban','금지선',0,2)+statsEd(c)+fld('memo','상세 정보 메모 (AI 답변에 영향 없음 · 프롬프트에 안 들어가요)',0,3)+'<div class="card"><b id="dc"></b></div>',
+c=>'<p>이미지는 앱에서 만들거나 올리지 않아요. 필요한 감정별 이미지를 체크하며 챙기세요.</p>'+checks(EMO.map(x=>x+' 이미지 준비'))+'<div class="card">각 이미지 5MB 이하 · 최대 100장</div>',
+c=>{const p=`starts.${c.cur}.`;return`<div class="row">${selStart(c)}<button data-a="sadd"${c.starts.length>=10?' disabled':''}>+ 추가 (${c.starts.length}/10)</button><button class="d" data-a="sdel"${c.starts.length<2?' disabled':''}>삭제</button></div><small>시작 A·B처럼 {user}와 NPC의 역할만 바뀌어요. 캐릭터의 성격·외모·세계관은 모든 시작 설정에서 같고, 바뀌는 건 역할·첫 상황·첫 대사·초기값뿐이에요.</small>`+fld(p+'n','시작 설정 이름')+fld(p+'u','{user}의 역할 (예: 윤서의 남자친구)')+fld(p+'np','NPC의 역할 (예: 진수 = 윤서를 짝사랑하는 사람)')+'<label>장소</label>'+chips(p+'place',PLACES)+fld(p+'s1','① 장소 묘사 한 문장',0,2)+fld(p+'s2','② {user}의 행동 한 문장',0,2)+fld(p+'s3','③ 캐릭터 반응 한 문장',0,2)+fld(p+'line','첫 대사',500,3)+fld(p+'guide','플레이 가이드 (AI 답변에 영향 없는 안내 문구)',500,3)+[0,1,2].map(i=>fld(p+'r.'+i,'추천 답변 '+(i+1),200,2)).join('')+(c.stats.some(x=>x.n.trim())?'<label>상태창 초기값 (이 시작 설정 전용)</label>'+c.stats.map((x,i)=>x.n.trim()?fld(p+'sv.'+i,esc(x.n)):'').join(''):'')},
+c=>'<p>키워드를 언급하면 관련 내용이 나와요. 키워드는 고유명사·장소·물건만, 한 항목에는 한 주제만 쓰세요.</p><label>적용 개수 <b id="ln"></b>개 (기본 5 · 최대 15)</label><input type="range" min="5" max="15" data-k="loreN" data-n value="'+c.loreN+'"><div id="lw"></div>'+c.lore.map((l,i)=>`<div class="card">${fld(`lore.${i}.k`,'키워드 (쉼표로 여러 개)')}${fld(`lore.${i}.c`,'내용 (한 주제)',200,3)}<button class="d" data-a="ldel" data-v="${i}" style="margin-top:8px">삭제</button></div>`).join('')+'<button data-a="ladd">+ 항목 추가</button>',
+c=>{const e=c.etc;return`<label class="chk"><input type="checkbox" data-k="etc.bonly"${e.bonly?' checked':''}> B ONLY</label><label>공개 여부</label>`+chips('etc.pub',['공개','비공개','링크 공개'])+'<label>캐릭터 성향</label>'+chips('etc.taste',['전체','여성향','남성향'])+'<label>이용 대상</label>'+chips('etc.target',['전체 이용자','성인 이용자만 이용 가능'])+fld('etc.cat','카테고리')+'<label>해시태그 (공백·쉼표로 구분) <span id="tg"></span></label>'+`<input data-k="tags" value="${esc(c.tags)}">`+`<label>권장 모델</label><select data-k="etc.model">${['Gemini 2.5 Pro','Claude','GPT'].map(x=>`<option${e.model===x?' selected':''}>${x}</option>`).join('')}</select>`+`<label>권장 최대 출력량 <b id="ol"></b></label><input type="range" min="0" max="5" data-k="etc.out" data-n value="${e.out}">`+`<label>생각 <b id="tl"></b></label><input type="range" min="0" max="2" data-k="etc.think" data-n value="${e.think}"><small id="mn"></small><div class="card" id="ck"></div>`},
+c=>{const s=cs(c);if(c.age===''||c.age<19)return'<div class="warn">나이를 19세 이상으로 입력해야 출력이 만들어져요. 프로필 탭에서 입력하세요.</div>';
+const B=build(c,s);return'<div class="warn">바베챗에는 고른 시작 설정 1개만 붙여넣으세요. 시작 설정마다 첫 상황·첫 대사·상태창 초기값만 달라져요.</div>'+selStart(c)+card('이름',c.name,20)+card('캐릭터 소개',c.intro,500)+card('상세 프롬프트',B.text,5000,B.bad)+(B.bad.size?'<div class="warn">형식 오류가 있어 복사가 잠겼어요. 빨간 줄을 고치세요.</div>':'')+card('첫 상황',first(c,s),1000)+card('첫 대사',s.line,500)+card('플레이 가이드',s.guide,500,0,'AI 답변에 영향 없음')+[0,1,2].map(i=>card('추천 답변 '+(i+1),s.r[i],200)).join('')+card('로어북 항목',loreOut(c),0)+card('해시태그',tagList(c).slice(0,10).map(x=>'#'+x).join(' '),0)},
+c=>DB.list.map((x,i)=>`<div class="card row" style="align-items:center"><span>${esc(x.name||'(이름 없음)')} <small>${x.age?esc(x.age)+'세':''}</small></span><button data-a="pick" data-v="${i}"${i===DB.cur?' class="on"':''}>${i===DB.cur?'선택됨':'선택'}</button></div>`).join('')+'<div class="row"><button data-a="new">+ 새 캐릭터</button><button data-a="preset">테스트 예시 불러오기</button></div><div class="row"><button data-a="dup">복제</button><button class="d" data-a="del">삭제</button></div><div class="row"><button data-a="exp">JSON 내보내기</button><button data-a="imp">JSON 가져오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden><small>모든 데이터는 이 폰 안에만 저장돼요. 서버·계정 없음. 브라우저 데이터를 지우면 사라지니 가끔 내보내기로 백업하세요.</small>'];
+function R(){const c=C();$('nav').innerHTML=T.map((x,i)=>`<button data-a="tab" data-v="${i}"${i===DB.tab?' class="on"':''}>${x}</button>`).join('');OUT=[];$('main').innerHTML=V[DB.tab](c);cnts()}
+function cnts(){const c=C(),s=cs(c),X=(id,t,k)=>{const e=g(id);if(e){e.textContent=t;if(k!==undefined)e.className=k}};
+document.querySelectorAll('[data-c]').forEach(e=>{const n=len(get(c,e.dataset.c)),m=+e.dataset.m;e.textContent=n+'/'+m;e.className='cnt'+(n>m?' over':'')});
+if(g('aw'))g('aw').hidden=!(c.age!==''&&c.age<19);
+X('pl',c.pace+'단계 '+PN[c.pace-1]+' — '+PT[c.pace-1]);
+if(g('dc')){const n=len(build(c,s).text);X('dc','상세 프롬프트 '+n.toLocaleString()+'/5,000',n>5000?'over':'')}
+X('ln',c.loreN);X('ol',OUTS[c.etc.out]);X('tl',THK[c.etc.think]);
+if(g('tg')){const n=tagList(c).length;X('tg',n+'/10 · 최소 1개','cnt'+(n<1||n>10?' over':''))}
+if(g('ck'))g('ck').innerHTML=cl(c);
+if(g('lw')){const w=[...new Set(c.lore.flatMap(l=>l.k.split(',').map(x=>x.trim()).filter(x=>COMMON.includes(x))))];g('lw').innerHTML=w.length?`<div class="warn">"${esc(w.join(', '))}" 같은 평범한 단어는 키워드로 부적합해요. 고유명사·장소·물건을 쓰세요.</div>`:''}
+X('mn',/Claude|GPT/.test(c.etc.model)?'Claude/GPT 모델은 생각을 지원하지 않아요.':'');
+if(g('nw'))g('nw').hidden=c.stats.filter(x=>x.k==='n').length<=5}
+async function copy(t,b){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}const o=b.textContent;b.textContent='복사됨 ✓';setTimeout(()=>b.textContent=o,1200)}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;let v=t.type==='checkbox'?t.checked:t.value;if('n'in t.dataset)v=v===''?'':+v;set(C(),k,v);save();cnts()});
+document.addEventListener('change',e=>{const t=e.target;
+if(t.dataset.a==='cur'){C().cur=+t.value;save();R()}
+else if(t.id==='imp'&&t.files[0]){const f=new FileReader();f.onload=()=>{try{const j=JSON.parse(f.result),a=Array.isArray(j)?j:j.list||[j];a.forEach(o=>DB.list.push(norm(o)));DB.cur=DB.list.length-1;save();R()}catch(x){alert('가져오기에 실패했어요. 이 앱에서 내보낸 JSON 파일인지 확인하세요.')}};f.readAsText(t.files[0]);t.value=''}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.a,v=b.dataset.v,c=C();
+if(a==='copy'){copy(OUT[+v],b);return}
+if(a==='imp'){g('imp').click();return}
+if(a==='tab')DB.tab=+v;
+else if(a==='set')set(c,b.dataset.k,v);
+else if(a==='sadd'){if(c.starts.length<10){c.starts.push(mkStart('시작 '+String.fromCharCode(65+c.starts.length)));c.cur=c.starts.length-1}}
+else if(a==='sdel'){if(c.starts.length>1&&confirm('이 시작 설정을 삭제할까요?')){c.starts.splice(c.cur,1);c.cur=0}}
+else if(a==='stadd')c.stats.push({n:'',k:'n',i:'',up:'',dn:'',e:''});
+else if(a==='stdel')c.stats.splice(+v,1);
+else if(a==='ladd')c.lore.push({k:'',c:''});
+else if(a==='ldel')c.lore.splice(+v,1);
+else if(a==='pick')DB.cur=+v;
+else if(a==='new'){DB.list.push(mk());DB.cur=DB.list.length-1;DB.tab=0}
+else if(a==='preset'){DB.list.push(preset());DB.cur=DB.list.length-1;DB.tab=0}
+else if(a==='dup'){const d=norm(JSON.parse(JSON.stringify(c)));d.name=((c.name||'')+' (복사)').trim();DB.list.push(d);DB.cur=DB.list.length-1}
+else if(a==='del'){if(confirm('이 캐릭터를 삭제할까요?')){DB.list.splice(DB.cur,1);if(!DB.list.length)DB.list.push(mk());DB.cur=0}}
+else if(a==='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify({app:'babechat-prompt-maker',v:1,list:DB.list},null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='babechat-characters.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+save();R();if(a==='tab')scrollTo(0,0)});
+R();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+</script></body></html>
