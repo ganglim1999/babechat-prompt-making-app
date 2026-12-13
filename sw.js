@@ -2,7 +2,7 @@
 // v1: 앱 첫 배포 — index.html·manifest·icon을 캐시하고 오프라인에서도 열리게 한다.
 //     Gemini API(generativelanguage.googleapis.com)는 캐시하지 않고 네트워크로만 보낸다.
 const CACHE = "babechat-studio-v1";
-const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
+const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 // 캐시를 거치지 않고 바로 네트워크로 보낼 호스트(외부 API)
 const NETWORK_ONLY_HOSTS = ["generativelanguage.googleapis.com", "aistudio.google.com"];

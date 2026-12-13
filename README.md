@@ -13,7 +13,7 @@
 | `index.html` | 앱 본체(단일 파일, 인라인 CSS/JS). 4개 탭 + 프로젝트 관리 + Gemini 호출 |
 | `manifest.json` | PWA 매니페스트(`standalone`, 테마 `#0b0714`, 아이콘 3종) |
 | `sw.js` | 서비스워커. `CACHE = "babechat-studio-v1"`, 코어 파일 프리캐시, Gemini API는 네트워크 전용 |
-| `icon-192.png` / `icon-512.png` / `icon-maskable-512.png` | 앱 아이콘(메롱 엘리 스티커 — maskable은 안전 영역에 맞춰 패딩) |
+| `icon-192.png` / `icon-512.png` | 앱 아이콘(메롱 엘리 스티커 — 512는 maskable로도 함께 지정) |
 | `test_v1.py` | 자체 검수(quickjs + 가짜 DOM). 235항목 — 작업 공간에 보관, 저장소에는 올리지 않는다 |
 
 ## 4개 탭
