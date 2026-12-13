@@ -1,0 +1,37 @@
+{
+  "name": "바베챗 프롬프트 스튜디오",
+  "short_name": "바베챗 스튜디오",
+  "description": "성인용 바베챗 캐릭터 제작 전용 프롬프트 스튜디오 — 메모를 넣으면 제목·소개·상세 설정·로어북·도입부·이미지 규칙까지 만들어 줍니다.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0714",
+  "theme_color": "#0b0714",
+  "lang": "ko",
+  "dir": "ltr",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
